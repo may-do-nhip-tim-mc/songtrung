@@ -89,10 +89,11 @@
   const openCmts = {};
 
   const defaultSubs =
-    S.netMode === "aurora" ? ["r/AuroraLiving", "r/VuonKinh", "r/ThongBaoThap"]
-    : S.netMode === "sim_zone" ? ["Tin Thị Trấn", "Chợ Cuối Tuần", "Y Tế Khu"]
-    : ["r/GeflichLife", "r/NorthCoast", "r/AITA", "r/tifu", "r/glitchinthematrix", "r/nosleep"];
-  const allSubs = Array.from(new Set([...(S.subs || defaultSubs), ...(S.posts || []).map((p) => p.sub).filter(Boolean)]));
+    S.netMode === "aurora" ? ["r/AuroraLiving", "r/GlassBotanicals", "r/SpireNotices"]
+    : S.netMode === "sim_zone" ? ["r/TownSquare", "r/HillsideMarket", "r/ClinicUpdates"]
+    : ["r/GeflichLife", "r/NorthCoast", "r/AITA", "r/tifu", "r/CasualConversation", "r/glitchinthematrix", "r/nosleep"];
+  const baseSubs = Array.isArray(S.subs) && S.subs.length ? S.subs : defaultSubs;
+  const allSubs = Array.from(new Set([...baseSubs, ...(S.posts || []).map((p) => p.sub).filter(Boolean)]));
 
   const shell = document.createElement("div");
   shell.className = "dp-shell";
@@ -187,9 +188,14 @@
     </div>`;
   }
 
-  function render() {
+  function render(preserveScroll) {
+    const prevBody = shell.querySelector(".dp-body");
+    const prevSubbar = shell.querySelector(".dp-subbar");
+    const bodyScroll = preserveScroll && prevBody ? prevBody.scrollTop : 0;
+    const subScroll = preserveScroll && prevSubbar ? prevSubbar.scrollLeft : 0;
+
     const content = activeTab === "msgs" ? renderMsgs() : activeTab === "map" ? renderMap() : activeTab === "id" ? renderBio() : renderFeed();
-    const feedLabel = S.netMode === "aurora" ? "Aurora Net" : S.netMode === "sim_zone" ? "Thị Trấn" : "3791 Net";
+    const feedLabel = S.netMode === "aurora" ? "Aurora Net" : S.netMode === "sim_zone" ? "Town Net" : "3791 Net";
     shell.innerHTML = `
       <div class="dp-status"><span>📶 ${esc(S.carrier)}</span><span>${esc(S.clock)} • 🔋 ${esc(S.battery ?? 82)}%</span></div>
       ${S.alert ? `<div class="dp-alert">⚠️ ${esc(S.alert)}</div>` : ""}
@@ -200,18 +206,25 @@
         <button class="dp-tab ${activeTab === "map" ? "active" : ""}" data-tab="map"><span>🗺️</span>Bản đồ</button>
         <button class="dp-tab ${activeTab === "id" ? "active" : ""}" data-tab="id"><span>🪪</span>Bio-ID</button>
       </div>`;
+
+    if (preserveScroll) {
+      const nextBody = shell.querySelector(".dp-body");
+      const nextSubbar = shell.querySelector(".dp-subbar");
+      if (nextBody) nextBody.scrollTop = bodyScroll;
+      if (nextSubbar) nextSubbar.scrollLeft = subScroll;
+    }
   }
 
   shell.addEventListener("click", (e) => {
     const tab = e.target.closest("[data-tab]");
-    if (tab) { activeTab = tab.dataset.tab; render(); return; }
+    if (tab) { activeTab = tab.dataset.tab; render(false); return; }
     const sub = e.target.closest("[data-sub]");
-    if (sub) { activeSub = sub.dataset.sub; render(); return; }
+    if (sub) { activeSub = sub.dataset.sub; render(false); return; }
     const cmt = e.target.closest("[data-toggle-cmt]");
-    if (cmt) { const i = cmt.dataset.toggleCmt; openCmts[i] = !openCmts[i]; render(); return; }
+    if (cmt) { const i = cmt.dataset.toggleCmt; openCmts[i] = !openCmts[i]; render(true); return; }
     const vt = e.target.closest("[data-vote]");
-    if (vt) { const i = vt.dataset.vote; voteState[i] = !voteState[i]; render(); return; }
+    if (vt) { const i = vt.dataset.vote; voteState[i] = !voteState[i]; render(true); return; }
   });
 
-  render();
+  render(false);
 })();

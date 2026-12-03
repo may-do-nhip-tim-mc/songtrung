@@ -100,9 +100,9 @@
   root.appendChild(shell);
 
   function renderMsgs() {
-    const list = S.msgs || [];
-    if (!list.length) return `<div class="dp-empty">Không có tin nhắn mới.</div>`;
-    return list.map((m) => {
+    if (!Array.isArray(S.msgs)) return `<div class="dp-empty">Chưa tải hộp thư.<br>Gõ <code>/phone</code> hoặc <code>/msg</code> để mở tin nhắn.</div>`;
+    if (!S.msgs.length) return `<div class="dp-empty">Không có tin nhắn mới.</div>`;
+    return S.msgs.map((m) => {
       const tag = m.status === "unread" ? "🔵 Mới" : m.status === "missed" ? "🔴 Nhỡ" : m.status === "invalid" ? "⚠️ Không tồn tại" : "";
       return `<div class="dp-card dp-msg">
         <div class="dp-meta"><b style="color:${T.text}">${esc(m.from)}</b><span>• ${esc(m.time)}</span>${tag ? `<span>• ${tag}</span>` : ""}</div>
@@ -112,14 +112,18 @@
   }
 
   function renderFeed() {
+    if (!Array.isArray(S.posts)) {
+      return `<div class="dp-empty">Chưa tải bảng tin.<br>Gõ <code>/feed</code> để lướt mạng xã hội.</div>`;
+    }
     const pinned = S.feedPinned ? `<div class="dp-pinned">📌 ${esc(S.feedPinned)}</div>` : "";
     const pills = `<div class="dp-subbar">
       <button class="dp-pill ${activeSub === "ALL" ? "active" : ""}" data-sub="ALL">Tất cả</button>
       ${allSubs.map((s) => `<button class="dp-pill ${activeSub === s ? "active" : ""}" data-sub="${esc(s)}">${esc(s)}</button>`).join("")}
     </div>`;
-    const posts = (S.posts || []).map((p, idx) => ({ p, idx })).filter(({ p }) => activeSub === "ALL" || p.sub === activeSub);
+    const posts = S.posts.map((p, idx) => ({ p, idx })).filter(({ p }) => activeSub === "ALL" || p.sub === activeSub);
     if (!posts.length) {
-      return pinned + pills + `<div class="dp-empty">Chưa tải bài mới trong <b>${esc(activeSub)}</b>.<br>Gõ <code>/feed ${esc(activeSub)}</code> để lướt mục này.</div>`;
+      const cmdHint = activeSub === "ALL" ? "/feed" : `/feed ${esc(activeSub)}`;
+      return pinned + pills + `<div class="dp-empty">Chưa tải bài mới trong mục này.<br>Gõ <code>${cmdHint}</code> để lướt thêm.</div>`;
     }
     const cards = posts.map(({ p, idx }) => {
       const cmts = p.comments || [];
@@ -156,7 +160,8 @@
   }
 
   function renderMap() {
-    const M = S.map || {};
+    if (!S.map) return `<div class="dp-empty">Chưa tải dữ liệu bản đồ.<br>Gõ <code>/map</code> để định vị khu vực hiện tại.</div>`;
+    const M = S.map;
     const posMap = { "top-right": "top:8px;right:8px", "top-left": "top:8px;left:8px", "bottom-right": "bottom:8px;right:8px", rim: "top:6px;left:6px;right:6px;max-width:none;text-align:center" };
     const offHtml = M.offLimit ? `<div class="dp-offlimit" style="${posMap[M.offLimit.pos] || posMap["top-right"]}">🚫 ${esc(M.offLimit.label)}</div>` : "";
     const pinsHtml = !M.gpsLost ? (M.places || []).map((pl) =>
@@ -171,7 +176,8 @@
   }
 
   function renderBio() {
-    const B = S.bio || {};
+    if (!S.bio) return `<div class="dp-empty">Chưa tải hồ sơ Bio-ID.<br>Gõ <code>/id</code> để kiểm tra thẻ định danh & lịch y tế.</div>`;
+    const B = S.bio;
     const max = Number(B.medDaysMax) || 30;
     const left = Math.max(0, Number(B.medDaysLeft ?? max));
     const pct = Math.min(100, Math.round((left / max) * 100));

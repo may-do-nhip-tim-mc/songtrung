@@ -55,6 +55,8 @@
     #doppel-phone-root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:430px;margin:8px auto;color:${T.text};line-height:1.45}
     .dp-shell{background:${T.bg};border:1px solid ${T.border};border-radius:20px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,${T.dark ? ".45" : ".12"})}
     .dp-status{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:${T.bar};font-size:11px;font-weight:600;color:${T.sub};border-bottom:1px solid ${T.border}}
+    .dp-sig{display:inline-flex;align-items:flex-end;gap:2px;height:11px;margin-right:5px;vertical-align:-1px}
+    .dp-sig i{display:block;width:2.5px;border-radius:1.5px;background:currentColor}
     .dp-alert{padding:8px 12px;background:${T.dark ? "#1b283d" : "#fef2f2"};color:${T.dark ? "#93c5fd" : "#b91c1c"};font-size:12px;font-weight:600;border-bottom:1px solid ${T.border}}
     .dp-body{padding:10px;max-height:540px;overflow-y:auto}
     .dp-nav{display:grid;grid-template-columns:repeat(4,1fr);background:${T.bar};border-top:1px solid ${T.border}}
@@ -110,7 +112,16 @@
   `;
   root.innerHTML = "";
   root.appendChild(style);
-
+  const carrierLow = String(S.carrier || "").toLowerCase();
+  const sigCount =
+    typeof S.signalBars === "number" ? clamp(S.signalBars, 0, 4)
+    : S.netMode === "switching" || carrierLow.includes("chuyển") ? 1
+    : S.netMode === "buffer" || carrierLow.includes("yếu") ? 2
+    : carrierLow.includes("mất sóng") || carrierLow.includes("không có") ? 0
+    : 4;
+  const sigHtml = `<span class="dp-sig">${[4, 6, 9, 11].map((h, i) =>
+    `<i style="height:${h}px;opacity:${i < sigCount ? 1 : 0.25}"></i>`
+  ).join("")}</span>`;
   // MODE 1: AUTO PUSH NOTIFY
   if (S.view === "notify") {
     const items = (S.notifies || []).map((n) => {
@@ -123,7 +134,7 @@
       </div>`;
     }).join("");
     root.insertAdjacentHTML("beforeend", `<div class="dp-shell">
-      <div class="dp-status"><span>📶 ${esc(S.carrier)}</span><span>${esc(S.clock)} • 🔋 ${esc(S.battery ?? 85)}%</span></div>
+      <div class="dp-status"><span>${sigHtml} ${esc(S.carrier)}</span><span>${esc(S.clock)} • 🔋 ${esc(S.battery ?? 85)}%</span></div>
       <div class="dp-body">${items}</div>
     </div>`);
     return;
@@ -431,7 +442,7 @@
     const content = activeTab === "msgs" ? renderMsgs() : activeTab === "map" ? renderMap() : activeTab === "id" ? renderBio() : renderFeed();
     const feedLabel = S.netMode === "aurora" ? "Aurora Net" : S.netMode === "sim_zone" ? "Town Net" : "3791 Net";
     shell.innerHTML = `
-      <div class="dp-status"><span>📶 ${esc(S.carrier)}</span><span>${esc(S.clock)} • 🔋 ${esc(S.battery ?? 82)}%</span></div>
+      <div class="dp-status"><span>${sigHtml} ${esc(S.carrier)}</span><span>${esc(S.clock)} • 🔋 ${esc(S.battery ?? 82)}%</span></div>
       ${S.alert ? `<div class="dp-alert">⚠️ ${esc(S.alert)}</div>` : ""}
       <div class="dp-body">${content}</div>
       <div class="dp-nav">
